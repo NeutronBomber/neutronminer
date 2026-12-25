@@ -84,7 +84,7 @@ nav button{font-size:10px;letter-spacing:0;padding-left:0;padding-right:0}
 </style>
 </head>
 <body>
-<div id="topbar"><button id="pvpBtn">⚔️ PvP</button></div>
+<div id="topbar"><button id="pvpBtn">⚔️ PvP</button><button id="inviteBtn">👥 Invite</button></div>
 <div id="universe"></div>
 <canvas id="sky"></canvas>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="liquid" x="-20%" y="-20%" width="140%" height="140%">
@@ -330,10 +330,10 @@ const reward = minutes => Math.max(20, Math.floor(rate() * minutes / 60));
 function pay(amount) { s.coins += amount; s.total += amount; }
 function newDay() {
   const today = new Date().toDateString();
-  if (s.day !== today) { s.day = today; s.sales = 0; s.ads = 0; s.claimed = {}; }
+  if (s.day !== today) { s.day = today; s.sales = 0; s.ads = 0; s.shared = 0; s.claimed = {}; }
 }
 // name, minutes of mining paid as reward, how much is done, how much is needed
-const TASKS = [['Daily check-in', 10, () => 1, 1], ['Sell your cargo 3 times', 30, () => s.sales, 3]];
+const TASKS = [['Daily check-in', 10, () => 1, 1], ['Sell your cargo 3 times', 30, () => s.sales, 3], ['Invite a friend: share your link', 30, () => s.shared || 0, 1]];
 const taskCards = TASKS.map((t,i) => card('taskList', () => {
   newDay();
   if (!s.claimed[i] && t[2]() >= t[3]) { s.claimed[i] = true; pay(reward(t[1])); }
@@ -533,6 +533,23 @@ $('pvpBtn').onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', false));
   $('s6').scrollIntoView({behavior:'smooth', block:'center'});
 };
+
+// Invite friends. New players who open an invite link get a welcome bonus.
+// Rewarding the inviter for each friend who joins needs the server.
+const BOT_LINK = 'https://t.me/NeutronMinerGame_bot', WELCOME = 500;
+const me = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : '';
+$('inviteBtn').onclick = () => {
+  const link = BOT_LINK + '?startapp=ref_' + me;
+  const url = 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' +
+    encodeURIComponent('Join me in Neutron Miner! Open my link and get ' + WELCOME + ' Neutron Coins to start.');
+  if (tg && tg.openTelegramLink && me) tg.openTelegramLink(url); else window.open(url, '_blank');
+  s.shared = 1; draw(); save();
+};
+const ref = String((tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || '');
+if (ref.startsWith('ref_') && ref !== 'ref_' + me && !s.invited && s.total < 100) {
+  s.invited = ref; s.coins += WELCOME; draw(); save();
+  say('Welcome, captain!', 'A friend invited you. You get ' + WELCOME + ' Neutron Coins.');
+}
 </script>
 </body>
 </html>
